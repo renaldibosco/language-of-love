@@ -171,6 +171,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           <div className="lang-card-meaning">
             <span className="lang-card-heart">♥</span> I love you
           </div>
+          {selected.language.quote && (
+            <div className="lang-card-quote" key={selected.languageIndex}>
+              {selected.language.quote}
+            </div>
+          )}
           <div className="lang-card-nav">
             <button type="button" onClick={() => onStep(-1)} aria-label="Previous language">
               ‹ prev

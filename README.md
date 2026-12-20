@@ -12,6 +12,7 @@ A realistic 3D rose made entirely of **34,143 "I love you"s** in **143 languages
 - the phrase in its **own script**
 - **how to say it**, written for English speakers
 - what it means: **I love you**
+- a **short love line** written for that language, often with a touch of the place it comes from
 
 Every word in that language then glows across the rose. Use **‹ prev / next ›** to browse all 143.
 
