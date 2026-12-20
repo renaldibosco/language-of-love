@@ -491,3 +491,56 @@ body,
 }
 .lang-card-nav button:active { background: rgba(255, 179, 203, 0.2); }
 .lang-card-glow { color: rgba(255, 236, 200, 0.6); font-size: 10px; }
+
+/* ---------- start screen (unlocks sound) ---------- */
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(80, 10, 36, 0.55), rgba(0, 0, 0, 0.94) 70%);
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  font: inherit;
+  animation: startIn 1.2s ease;
+}
+.start-screen:disabled { cursor: progress; }
+@keyframes startIn { from { opacity: 0; } to { opacity: 1; } }
+.start-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(38px, 10vw, 64px);
+  color: #fff2f6;
+  text-shadow: 0 0 30px rgba(255, 110, 160, 0.55);
+}
+.start-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 214, 228, 0.6);
+}
+.start-cta {
+  margin-top: 26px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 157, 187, 0.55);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #ffd6e4;
+  box-shadow: 0 0 24px rgba(255, 90, 140, 0.25);
+  animation: hintPulse 2.2s ease-in-out infinite;
+}
+.start-sound {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.ctrl-btn { white-space: nowrap; }

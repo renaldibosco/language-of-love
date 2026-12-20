@@ -2,6 +2,7 @@ import React from 'react';
 import { PHASES, TOTAL_DURATION, type PhaseId, type TimelineSnapshot } from '../graphics/timeline';
 import type { HoveredPhrase, SelectedPhrase } from './RoseCanvas';
 import { LANGUAGES } from '../data/languages';
+import { TOTAL_PHRASES } from '../graphics/timeline';
 
 interface HudOverlayProps {
   snapshot: TimelineSnapshot;
@@ -15,6 +16,10 @@ interface HudOverlayProps {
   onTogglePlay: () => void;
   onReplay: () => void;
   onSeek: (timeSec: number) => void;
+  showStart: boolean;
+  onStart: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
 }
 
 function formatTimer(seconds: number): string {
@@ -36,6 +41,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   onTogglePlay,
   onReplay,
   onSeek,
+  showStart,
+  onStart,
+  muted,
+  onToggleMute,
 }) => {
   const phaseOrder: PhaseId[] = ['bud', 'stem', 'bloom', 'quote'];
   const activeIdx = phaseOrder.indexOf(snapshot.activePhase);
@@ -53,12 +62,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         <span>Language_of_Love — React · Three.js</span>
       </header>
 
-      {/* Subtle creator mark */}
-      <div className="hud-signature" aria-label="Creator signature">
-        <span className="sig-name">Reno</span>
-        <span className="sig-muted"> · rose engine by Rishi Sharma</span>
-      </div>
-
       {/* Top-Left Telemetry Counter */}
       <aside className="hud-telemetry" aria-label="Telemetry">
         <div className="telemetry-block">
@@ -67,7 +70,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <span className="telemetry-value">
               {snapshot.sentenceCount.toLocaleString('en-US')}
             </span>
-            <span className="telemetry-total"> / 22,186</span>
+            <span className="telemetry-total"> / {TOTAL_PHRASES.toLocaleString('en-US')}</span>
           </div>
         </div>
 
@@ -75,7 +78,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           <div className="telemetry-label">languages</div>
           <div className="telemetry-value-row">
             <span className="telemetry-value">{snapshot.languageCount}</span>
-            <span className="telemetry-total"> / 117</span>
+            <span className="telemetry-total"> / {LANGUAGES.length}</span>
           </div>
         </div>
       </aside>
@@ -83,7 +86,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       {/* Loading fade-in indicator while fonts & 4K atlas initialize (< 1s) */}
       {!isReady && (
         <div className="hud-initializing">
-          <span>weaving 117 languages…</span>
+          <span>weaving {LANGUAGES.length} languages…</span>
         </div>
       )}
 
@@ -122,6 +125,18 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           )}
           <span className="tooltip-meaning">“I love you” · click to open</span>
         </div>
+      )}
+
+      {/* Start screen: one tap unlocks sound and opens the rose */}
+      {showStart && (
+        <button type="button" className="start-screen" onClick={onStart} disabled={!isReady}>
+          <span className="start-title">Language of Love</span>
+          <span className="start-sub">
+            {TOTAL_PHRASES.toLocaleString('en-US')} “I love you”s · {LANGUAGES.length} languages
+          </span>
+          <span className="start-cta">{isReady ? 'tap to open the rose' : 'weaving the petals…'}</span>
+          <span className="start-sound">🔊 best with sound on</span>
+        </button>
       )}
 
       {/* Hint once the rose has opened */}
@@ -212,6 +227,15 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
           <div className="timeline-right">
             <div className="timeline-controls">
+              <button
+                type="button"
+                className="ctrl-btn"
+                onClick={onToggleMute}
+                title={muted ? 'Sound on' : 'Mute'}
+                aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+              >
+                {muted ? '🔇' : '🔊'}
+              </button>
               <button
                 type="button"
                 className="ctrl-btn"

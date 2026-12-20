@@ -18,6 +18,7 @@ export const ROSE_VERTEX_SHADER = /* glsl */ `
   uniform float uGatherProgress;
   uniform float uStemProgress;
   uniform float uBloomProgress;
+  uniform float uFallActive;
 
   varying vec2 vUv;
   varying vec2 vUvFlip;
@@ -57,7 +58,56 @@ export const ROSE_VERTEX_SHADER = /* glsl */ `
     return normalize(s0 * q1 + s1 * q2Adj);
   }
 
+  vec4 quatMul(vec4 a, vec4 b) {
+    return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
+  }
+
   void main() {
+    // ---------- loose petals drifting down ----------
+    if (aColorPart.w > 3.5) {
+      float phase = aTiming.x;
+      float pseed = aTiming.y;
+      float cycle = fract(uTime / 15.0 + phase);
+      float f = cycle / 0.62;                 // falls during 62% of its cycle, rests hidden the rest
+      vec3 start = aBudPosAspect.xyz;
+      vec3 outward = normalize(vec3(start.x, 0.0, start.z) + vec3(1e-4));
+      float ff = clamp(f, 0.0, 1.0);
+      // slow at first as it lets go, then a steady flutter down
+      vec3 c = start;
+      c.y -= 6.2 * ff * ff * (1.6 - 0.6 * ff) * 0.62;
+      c += outward * (0.08 + 0.32 * ff);
+      c.x += sin(ff * 7.0 + pseed * 12.0) * 0.32 * ff;
+      c.z += cos(ff * 5.3 + pseed * 7.0) * 0.3 * ff + 0.35 * ff;
+      // tumble around its own axis plus a leaf-like rocking
+      float ang = ff * (4.5 + 3.0 * pseed) + pseed * 6.2832;
+      vec3 ax = normalize(aScatterPosScale.xyz + vec3(1e-4));
+      vec4 tumble = vec4(ax * sin(ang * 0.5), cos(ang * 0.5));
+      float rock = sin(ff * 11.0 + pseed * 5.0) * 0.5 * ff;
+      vec4 rockQ = vec4(sin(rock * 0.5), 0.0, 0.0, cos(rock * 0.5));
+      vec4 pq = quatMul(tumble, rockQ);
+      vec3 p = c + rotateByQuat(aBloomPosLayer.xyz, pq);
+      vec4 q = quatMul(pq, aBloomRot);
+
+      float qH = aScatterPosScale.w;
+      float qW = qH * aBudPosAspect.w;
+      vec3 quad = rotateByQuat(vec3(position.x * qW, position.y * qH, 0.0), q);
+      vec4 wp = modelMatrix * vec4(p + quad, 1.0);
+      vWorldPos = wp.xyz;
+      vWorldNormal = normalize(mat3(modelMatrix) * rotateByQuat(vec3(0.0, 0.0, 1.0), q));
+      float uvY = mix(aUvRect.y, aUvRect.w, uv.y);
+      vUv = vec2(mix(aUvRect.x, aUvRect.z, uv.x), uvY);
+      vUvFlip = vec2(mix(aUvRect.z, aUvRect.x, uv.x), uvY);
+      vColor = aColorPart.rgb;
+      vBudColor = aColorPart.rgb;
+      vLayerIndex = 1.0;
+      vPartType = aColorPart.w;
+      vGatherFactor = 1.0;
+      vSel = 0.0;
+      vAlpha = uFallActive * smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(0.85, 1.0, f)) * step(f, 1.0);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+      return;
+    }
+
     vec3 aScatterPos = aScatterPosScale.xyz;
     float aQuadScale = aScatterPosScale.w;
     vec3 aBudPos = aBudPosAspect.xyz;
@@ -215,12 +265,12 @@ export const ROSE_FRAGMENT_SHADER = /* glsl */ `
     float key = max(dot(nrm, keyDir), 0.0);
     float wrap = max((dot(nrm, keyDir) + 0.45) / 1.45, 0.0);
     float transmit = pow(max(dot(-viewDir, keyDir), 0.0), 2.0) * (1.0 - ndotv);
-    float lit = 0.22 + 0.95 * pow(wrap, 1.4) + 0.35 * key * key;
+    float lit = 0.14 + 1.05 * pow(wrap, 1.6) + 0.45 * key * key; // deeper shadows, brighter highlights
     // the bottom of the cup sits in the shade of the petals above it
-    float heightAO = mix(0.5, 1.08, smoothstep(-0.45, 0.95, vWorldPos.y));
+    float heightAO = vPartType > 3.5 ? 1.0 : mix(0.42, 1.1, smoothstep(-0.45, 0.95, vWorldPos.y));
     float fresnel = pow(1.0 - ndotv, 1.85);
 
-    bool isPetal = vPartType < 0.5;
+    bool isPetal = vPartType < 0.5 || vPartType > 3.5; // falling petals shade like petals
     vec3 baseCol = vColor;
 
     if (isPetal) {
@@ -271,6 +321,7 @@ export function createRoseMaterial(atlasTexture: THREE.Texture): THREE.ShaderMat
       uMacroDim: { value: 0 },
       uSelLang: { value: -1 },
       uSelTime: { value: 0 },
+      uFallActive: { value: 0 },
     },
     vertexShader: ROSE_VERTEX_SHADER,
     fragmentShader: ROSE_FRAGMENT_SHADER,

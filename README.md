@@ -2,7 +2,7 @@
 
 > *Love has no language, yet every language knows how to express it.*
 
-A realistic 3D rose made entirely of **22,186 "I love you"s** in **117 languages**, each written in its own script. Built with React, TypeScript, Three.js and custom GLSL shaders.
+A realistic 3D rose made entirely of **34,143 "I love you"s** in **143 languages**, each written in its own script, with its own soundtrack. Petals drift down once it has opened. Built with React, TypeScript, Three.js and custom GLSL shaders.
 
 **[▶ Open the live rose](https://renaldibosco.github.io/language-of-love/)**
 
@@ -13,12 +13,15 @@ A realistic 3D rose made entirely of **22,186 "I love you"s** in **117 languages
 - **how to say it**, written for English speakers
 - what it means: **I love you**
 
-Every word in that language then glows across the rose. Use **‹ prev / next ›** to browse all 117.
+Every word in that language then glows across the rose. Use **‹ prev / next ›** to browse all 143.
 
 <p align="center">
   <img src="docs/screenshots/rose.jpg" alt="The finished rose with the quote" width="32%" />
-  <img src="docs/screenshots/tap-tamil.jpg" alt="Tapping a word shows Tamil, the phrase, and how to say it" width="32%" />
+  <img src="docs/screenshots/tap.jpg" alt="Tapping a word shows its language, the phrase, and how to say it" width="32%" />
   <img src="docs/screenshots/bloom.jpg" alt="The rose opening, seen from above" width="32%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/start.jpg" alt="Start screen: tap to open the rose with sound" width="32%" />
 </p>
 
 ---
@@ -30,7 +33,15 @@ Every word in that language then glows across the rose. Use **‹ prev / next �
 | 0 – 3 s | **bud** | Sentences in every language stream in from space and wrap into a closed rosebud |
 | 3 – 5.5 s | **stem** | Stem, leaves and the green sepals grow in |
 | 5.5 – 23.5 s | **bloom** | 52 petals open one by one, outside to inside, while the camera flies over and through the rose |
-| 23.5 s → | **quote** | The camera settles on the full rose, then you can drag, zoom and tap words |
+| 23.5 s → | **quote** | The camera settles on the full rose, petals start drifting down, and you can drag, zoom and tap words |
+
+## Sound
+
+- Tap **"tap to open the rose"** on the start screen (browsers only allow sound after a tap). The rose and the 25-second song start together.
+- The song is the **master clock**: the animation follows the music, so even on a slow phone the picture never drifts away from the soundtrack. Pause, replay and the timeline jumps all keep them in sync.
+- Tapping a word plays a soft **bell chime**, made live in code with the Web Audio API.
+- 🔊 / 🔇 in the bottom bar mutes and unmutes. Your choice is remembered.
+- To use a different song, replace `src/assets/love-you.mp3`.
 
 ## How the rose looks real
 
@@ -40,6 +51,9 @@ Every word in that language then glows across the rose. Use **‹ prev / next �
 - **Shadow at the bottom of the cup** and a dark-base-to-bright-rim gradient on every petal, so overlapping petals stand apart.
 - **A slightly different tone for each petal**, like a real flower.
 - **Bright word outlines** trace every petal edge.
+- **Fine veins** fan up each petal, and petal edges glow slightly where they are thin.
+- **34,143 words**: more and slightly smaller words make each petal read as a continuous surface.
+- **Falling petals**: six small and medium petals detach from the outer rim and flutter to the ground, each tumbling and rocking like a real petal in the air.
 
 ## Run it on your computer
 
@@ -71,13 +85,14 @@ This makes `dist/index.html`, a single file with everything inside. Send it to a
 
 | File | What it does |
 |---|---|
-| `src/data/languages.ts` | The 117 languages: phrase, font, right-to-left flag and **pronunciation** |
-| `src/graphics/roseGeometry.ts` | The shape of every petal, sepal, the stem and leaves (bud and bloom positions for all 22,186 words) |
+| `src/data/languages.ts` | The 143 languages: phrase, font, right-to-left flag and **pronunciation** |
+| `src/graphics/roseGeometry.ts` | The shape of every petal, sepal, the stem, leaves and falling petals (positions for all 34,143 words) |
 | `src/graphics/roseShaders.ts` | GLSL that moves, lights and highlights every word on the GPU |
-| `src/graphics/textAtlas.ts` | Draws all 117 phrases into one texture |
+| `src/graphics/textAtlas.ts` | Draws all 143 phrases into one texture |
 | `src/graphics/timeline.ts` | The 25-second timing and camera path |
 | `src/components/RoseCanvas.tsx` | Three.js scene, tap and hover detection |
-| `src/components/HudOverlay.tsx` | Counters, timeline, quote and the language card |
+| `src/components/HudOverlay.tsx` | Start screen, counters, timeline, quote and the language card |
+| `src/audio/soundtrack.ts` | Plays the song in sync with the rose, and the tap chime |
 
 ## Deploying
 
@@ -86,7 +101,7 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 ## Credits
 
 - **Original rose engine:** [Rishi Sharma](https://github.com/Rishisharma029/language-of-love) (MIT)
-- **Realistic petal shape, lighting, phone camera, tap-to-translate, pronunciations:** Paul Renaldi ([@renaldibosco](https://github.com/renaldibosco))
+- **Realistic petal shape, lighting, falling petals, soundtrack, 143 languages, phone camera, tap-to-translate, pronunciations:** Paul Renaldi ([@renaldibosco](https://github.com/renaldibosco))
 - Inspired by the "Language of Love" reel by @arpita_techai
 
 MIT License. See [LICENSE](LICENSE).

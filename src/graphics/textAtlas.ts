@@ -66,11 +66,11 @@ export async function createLanguageTextAtlas(
 
   ctx.clearRect(0, 0, atlasSize, atlasSize);
 
-  const fontSize = Math.round(78 * scale);
+  const fontSize = Math.round(68 * scale); // fits all 143 phrases in one 4096 atlas
   const padX = Math.round(22 * scale);
-  const padY = Math.round(26 * scale);
+  const padY = Math.round(22 * scale);
   const cellGap = Math.round(16 * scale);
-  const rowHeight = Math.round(142 * scale);
+  const rowHeight = Math.round(124 * scale);
 
   // First pass: measure all phrases cleanly with generous ascender/descender padding
   interface MeasuredItem {

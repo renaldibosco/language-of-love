@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import type { PhraseAtlasEntry } from './textAtlas';
 
-export const PETAL_INSTANCES = 19200;
-export const SEPAL_INSTANCES = 650;
-export const STEM_INSTANCES = 1236;
-export const LEAF_INSTANCES = 1100;
-export const BASE_INSTANCES = SEPAL_INSTANCES + STEM_INSTANCES + LEAF_INSTANCES; // 2,986 exact
-export const TOTAL_INSTANCES = PETAL_INSTANCES + BASE_INSTANCES; // 22,186 exact
+// More words = denser, more solid-looking petals
+export const PETAL_INSTANCES = 28601;
+export const SEPAL_INSTANCES = 900; // 5 sepals x 180
+export const STEM_INSTANCES = 1500; // 125 rings x 12
+export const LEAF_INSTANCES = 1342; // 2 leaves x 11 lanes x 61 rows
+export const BASE_INSTANCES = SEPAL_INSTANCES + STEM_INSTANCES + LEAF_INSTANCES; // 3,743
+export const ROSE_INSTANCES = PETAL_INSTANCES + BASE_INSTANCES; // 32,343 on the rose itself
+// Loose petals that drift down after the rose has opened
+export const FALLING_PETALS = 6;
+export const FALLING_INSTANCES = 1800;
+export const TOTAL_INSTANCES = ROSE_INSTANCES + FALLING_INSTANCES; // 34,143 "I love you"s in total
 
 export const PART_PETAL = 0.0;
 export const PART_SEPAL = 1.0;
 export const PART_STEM = 2.0;
 export const PART_LEAF = 3.0;
+export const PART_FALLING = 4.0;
 
 export interface RoseInstanceMetadata {
   languageIndex: number;
@@ -36,6 +42,7 @@ export interface PackedAttributeBuffers {
 export interface RoseGeometryData {
   base: PackedAttributeBuffers;
   petals: PackedAttributeBuffers;
+  falling: PackedAttributeBuffers;
   metadata: RoseInstanceMetadata[];
 }
 
@@ -80,14 +87,14 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 // Botanical petal palette: deep velvety shadow creases -> rich rose -> luminous pastel rims
-const C_VELVET_SHADOW = new THREE.Color('#6b0c2c');
-const C_DEEP_CRIMSON = new THREE.Color('#8c143d');
-const C_WINE_BURGUNDY = new THREE.Color('#b52154');
-const C_VIBRANT_MAGENTA = new THREE.Color('#c83e6b');
-const C_RICH_ROSE = new THREE.Color('#d9467a');
-const C_DUSTY_BLUSH = new THREE.Color('#e86a92');
-const C_PASTEL_PINK = new THREE.Color('#ffb3cb');
-const C_PEACH_BLUSH = new THREE.Color('#ffd6e4');
+const C_VELVET_SHADOW = new THREE.Color('#3d0214');
+const C_DEEP_CRIMSON = new THREE.Color('#7e0a2e');
+const C_WINE_BURGUNDY = new THREE.Color('#b0103f');
+const C_VIBRANT_MAGENTA = new THREE.Color('#d81b55');
+const C_RICH_ROSE = new THREE.Color('#ec2f68');
+const C_DUSTY_BLUSH = new THREE.Color('#f8588a');
+const C_PASTEL_PINK = new THREE.Color('#ff9dbb');
+const C_PEACH_BLUSH = new THREE.Color('#ffcadb');
 const C_WHITE_ROSE = new THREE.Color('#fff0f5');
 
 // Early bud neon-magenta/hot-pink palette
@@ -339,7 +346,7 @@ export function buildRoseGeometryBuffers(
 
   const base = createBufferSet(BASE_INSTANCES);
   const petals = createBufferSet(PETAL_INSTANCES);
-  const metadata: RoseInstanceMetadata[] = new Array(TOTAL_INSTANCES);
+  const metadata: RoseInstanceMetadata[] = new Array(ROSE_INSTANCES);
 
   let basePtr = 0;
   let petalPtr = 0;
@@ -428,6 +435,7 @@ export function buildRoseGeometryBuffers(
     buf.timing[idx * 2 + 1] = bDelay;
     buf.lang[idx] = entry.index;
 
+    if (pType === PART_FALLING) return; // loose petals are not tappable
     metadata[metaPtr++] = {
       languageIndex: entry.index,
       partType: pType,
@@ -564,7 +572,14 @@ export function buildRoseGeometryBuffers(
       tmpColor.multiplyScalar(petalTone).offsetHSL(petalHue, 0, 0);
       // each petal deepens toward its base and brightens toward its rim,
       // so where petals overlap, a bright edge always sits over a darker base
-      tmpColor.multiplyScalar(lerp(0.42, 1.08, smoothstep(0.08, 0.9, v)));
+      tmpColor.multiplyScalar(lerp(0.3, 1.12, smoothstep(0.06, 0.88, v)));
+      // fine veins fanning up each petal (real petals are never one flat colour)
+      if (!isRim) {
+        const vein = Math.pow(Math.abs(Math.cos(u * Math.PI * 6.5 + spec.seed * 9.0)), 10.0);
+        tmpColor.multiplyScalar(1.0 - 0.16 * vein * (0.3 + 0.7 * v));
+        // the very edge of a petal is thin and glows slightly in the light
+        tmpColor.lerp(C_PEACH_BLUSH, 0.18 * smoothstep(0.86, 1.0, Math.abs(u)) * v);
+      }
 
       if (isRim) {
         tmpColor.lerp(tLayer < 0.32 ? C_PASTEL_PINK : C_WHITE_ROSE, 0.38 + 0.35 * tLayer);
@@ -578,8 +593,8 @@ export function buildRoseGeometryBuffers(
       // slightly larger words so each petal reads as one continuous surface,
       // with a crisp bright outline of words tracing every petal edge
       const baseQScale = isRim
-        ? lerp(0.036, 0.052, tLayer) * (0.9 + 0.2 * rand())
-        : lerp(0.044, 0.064, tLayer) * (0.85 + 0.3 * rand());
+        ? lerp(0.032, 0.047, tLayer) * (0.9 + 0.2 * rand())
+        : lerp(0.039, 0.057, tLayer) * (0.85 + 0.3 * rand());
 
       const isCoreSeed = tLayer < 0.25 && rand() < 0.55;
       const gDelay = isCoreSeed ? rand() * 0.08 : lerp(0.06, 0.76, Math.pow(rand(), 0.9));
@@ -711,7 +726,7 @@ export function buildRoseGeometryBuffers(
   // 3. CURVED S-STEM (1,236 instances)
   // =========================================================================
   const stemCurve = createStemCurve();
-  const stemRingRows = 103;
+  const stemRingRows = STEM_INSTANCES / 12;
   const stemRingCols = 12;
 
   for (let r = 0; r < stemRingRows; r++) {
@@ -843,9 +858,134 @@ export function buildRoseGeometryBuffers(
     }
   }
 
+  // ---------- LOOSE PETALS THAT DRIFT DOWN ----------
+  // A few small and medium petals detach from the outer rim and flutter to the ground.
+  // Each word stores its position *inside* its petal (bloomPos) and the petal's start point
+  // on the rim (budPos); the shader adds the fall, sway and tumble over time.
+  const falling = createBufferSet(FALLING_INSTANCES);
+  {
+    // find where the outer rim of the open rose is
+    let rimR = 0;
+    let rimY = 0;
+    for (let i = 0; i < petals.count; i++) {
+      if (petals.bloomPosLayer[i * 4 + 3] < 0.8) continue;
+      const x = petals.bloomPosLayer[i * 4];
+      const y = petals.bloomPosLayer[i * 4 + 1];
+      const z = petals.bloomPosLayer[i * 4 + 2];
+      const r = Math.hypot(x, z);
+      if (r > rimR) {
+        rimR = r;
+        rimY = y;
+      }
+    }
+
+    const sizes = [0.95, 0.55, 0.8, 0.5, 0.7, 0.6]; // medium and small petals
+    const area = sizes.map((sz) => sz * sz);
+    const areaSum = area.reduce((a, b) => a + b, 0);
+    const counts = area.map((a) => Math.floor((a / areaSum) * FALLING_INSTANCES));
+    counts[0] += FALLING_INSTANCES - counts.reduce((a, b) => a + b, 0);
+
+    const shape = (sz: number, u: number, v: number, out: THREE.Vector3) => {
+      const halfW =
+        sz * 0.42 * Math.pow(Math.sin(Math.PI * Math.min(v * 0.95 + 0.05, 1)), 0.6) * (0.35 + 0.65 * smoothstep(0, 0.6, v));
+      const cup = -sz * 0.2 * (1 - u * u) * Math.sin(Math.PI * v);
+      const curl = sz * 0.16 * v * v * v; // the tip rolls back
+      return out.set(u * halfW, (v - 0.5) * sz, cup + curl);
+    };
+
+    const pA = new THREE.Vector3();
+    const pB = new THREE.Vector3();
+    const pC = new THREE.Vector3();
+    const tU = new THREE.Vector3();
+    const tV = new THREE.Vector3();
+    const nrm = new THREE.Vector3();
+    const basis = new THREE.Matrix4();
+    let ptr = 0;
+
+    for (let f = 0; f < FALLING_PETALS; f++) {
+      const sz = sizes[f];
+      const theta = (f / FALLING_PETALS) * Math.PI * 2 + rand() * 0.8;
+      const startR = rimR * lerp(0.7, 0.9, rand());
+      const start = new THREE.Vector3(Math.cos(theta) * startR, rimY + lerp(-0.1, 0.12, rand()), Math.sin(theta) * startR);
+      const axis = new THREE.Vector3(rand() - 0.5, rand() * 0.6, rand() - 0.5).normalize();
+      const phase = f / FALLING_PETALS + rand() * 0.06;
+      const seed = rand();
+      const tone = 0.88 + 0.24 * rand();
+
+      for (let k = 0; k < counts[f]; k++) {
+        let u = 0;
+        let v = 0;
+        let isRim = k < counts[f] * 0.18;
+        if (isRim) {
+          // trace the outline
+          const fr = k / (counts[f] * 0.18);
+          if (fr < 0.5) {
+            u = lerp(-0.94, 0.94, fr / 0.5);
+            v = lerp(0.92, 0.98, rand());
+          } else {
+            u = (k % 2 === 0 ? -1 : 1) * lerp(0.86, 0.95, rand());
+            v = lerp(0.15, 0.92, (fr - 0.5) / 0.5);
+          }
+        } else {
+          u = rand() * 2 - 1;
+          v = Math.sqrt(rand());
+          isRim = false;
+        }
+        shape(sz, u, v, pA);
+        shape(sz, u + 0.01, v, pB);
+        shape(sz, u, v + 0.01, pC);
+        tU.subVectors(pB, pA).normalize();
+        tV.subVectors(pC, pA).normalize();
+        nrm.crossVectors(tU, tV).normalize();
+        tV.crossVectors(nrm, tU).normalize();
+        basis.makeBasis(tU, tV, nrm);
+        tmpBloomQuat.setFromRotationMatrix(basis);
+
+        // same blush as the outer petals it fell from: deeper at the base, light at the edge
+        tmpColor
+          .copy(C_RICH_ROSE)
+          .lerp(C_DUSTY_BLUSH, smoothstep(0.1, 0.6, v))
+          .lerp(C_PASTEL_PINK, smoothstep(0.5, 1.0, v) * 0.75)
+          .multiplyScalar(lerp(0.62, 1.12, smoothstep(0.0, 0.8, v)) * tone);
+        if (isRim) tmpColor.lerp(C_WHITE_ROSE, 0.5);
+        tmpBudCol.copy(tmpColor);
+
+        const entry = pickLanguage(ptr + 9000);
+        writeToSet(
+          falling,
+          ptr,
+          entry,
+          (isRim ? 0.03 : 0.036) * (0.85 + 0.3 * rand()),
+          start,
+          tmpBloomQuat,
+          pA,
+          tmpBloomQuat,
+          tmpColor,
+          tmpBudCol,
+          1.0,
+          0,
+          0,
+          PART_FALLING
+        );
+        // repurpose: scatter = tumble axis, timing = (phase, seed)
+        falling.scatterPosScale[ptr * 4] = axis.x;
+        falling.scatterPosScale[ptr * 4 + 1] = axis.y;
+        falling.scatterPosScale[ptr * 4 + 2] = axis.z;
+        falling.timing[ptr * 2] = phase;
+        falling.timing[ptr * 2 + 1] = seed;
+        ptr++;
+      }
+    }
+  }
+
+  if (metaPtr !== ROSE_INSTANCES || basePtr !== BASE_INSTANCES || petalPtr !== PETAL_INSTANCES) {
+    console.warn('rose instance count mismatch', { metaPtr, basePtr, petalPtr });
+  }
+
   return {
     base,
     petals,
+    falling,
     metadata,
   };
 }

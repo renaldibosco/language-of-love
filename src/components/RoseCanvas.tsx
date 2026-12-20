@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { soundtrack } from '../audio/soundtrack';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -142,6 +143,8 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
     let material: THREE.ShaderMaterial | null = null;
     let baseGeom: THREE.InstancedBufferGeometry | null = null;
     let petalGeom: THREE.InstancedBufferGeometry | null = null;
+    let fallGeom: THREE.InstancedBufferGeometry | null = null;
+    let fallMesh: THREE.Mesh | null = null;
     let disposeAtlas: (() => void) | null = null;
     let instanceMeta: RoseInstanceMetadata[] = [];
 
@@ -260,7 +263,7 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Async setup: wait for fonts -> build multi-script 4096x4096 texture atlas -> build 22,186 instances
+    // Async setup: wait for fonts -> build multi-script 4096x4096 texture atlas -> build 34,143 instances
     (async () => {
       const atlas = await createLanguageTextAtlas(renderer);
       if (disposed) {
@@ -297,6 +300,7 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
       const plane = new THREE.PlaneGeometry(1, 1);
       baseGeom = buildInstancedGeom(plane, data.base);
       petalGeom = buildInstancedGeom(plane, data.petals);
+      fallGeom = buildInstancedGeom(plane, data.falling);
       plane.dispose();
 
       material = createRoseMaterial(atlas.texture);
@@ -311,6 +315,12 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
 
       roseGroup.add(baseMesh);
       roseGroup.add(petalMesh);
+
+      // loose petals drifting down (only visible once the rose has opened)
+      fallMesh = new THREE.Mesh(fallGeom, material);
+      fallMesh.frustumCulled = false;
+      fallMesh.renderOrder = 2;
+      roseGroup.add(fallMesh);
       onReadyRef.current();
 
       let lastTime = performance.now();
@@ -327,7 +337,11 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
         liveClockRef.current = liveClock;
 
         if (isPlayingRef.current && elapsedRef.current < TOTAL_DURATION) {
-          elapsedRef.current = Math.min(TOTAL_DURATION, elapsedRef.current + dt);
+          const songTime = soundtrack.clock();
+          elapsedRef.current = Math.min(
+            TOTAL_DURATION,
+            songTime !== null && Math.abs(songTime - elapsedRef.current) < 1.5 ? songTime : elapsedRef.current + dt
+          );
         }
 
         const snapshot = evaluateTimeline(elapsedRef.current);
@@ -339,6 +353,11 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
           material.uniforms.uStemProgress.value = snapshot.stemProgress;
           material.uniforms.uBloomProgress.value = snapshot.bloomProgress;
           material.uniforms.uMacroDim.value = snapshot.macroDim;
+          {
+            const e = elapsedRef.current;
+            const x = Math.min(1, Math.max(0, (e - 16.5) / 2.0));
+            material.uniforms.uFallActive.value = x * x * (3 - 2 * x);
+          }
           material.uniforms.uSelLang.value = selectedLangRef.current;
         }
 
@@ -418,6 +437,8 @@ export const RoseCanvas: React.FC<RoseCanvasProps> = ({
       controls.dispose();
       if (baseMesh) roseGroup.remove(baseMesh);
       if (petalMesh) roseGroup.remove(petalMesh);
+      if (fallMesh) roseGroup.remove(fallMesh);
+      fallGeom?.dispose();
       baseGeom?.dispose();
       petalGeom?.dispose();
       material?.dispose();

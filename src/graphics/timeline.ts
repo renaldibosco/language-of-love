@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+export const TOTAL_PHRASES = 34143;
 
 export type PhaseId = 'bud' | 'stem' | 'bloom' | 'quote';
 
@@ -110,8 +111,8 @@ export interface TimelineSnapshot {
   stemProgress: number; // 0..1
   bloomProgress: number; // 0..1
   macroDim: number; // 0..1
-  sentenceCount: number; // 0..22186
-  languageCount: number; // 0..117
+  sentenceCount: number; // 0..TOTAL_PHRASES
+  languageCount: number; // 0..143
   quoteOpacity: number; // 0..1
   isComplete: boolean;
 }
@@ -141,18 +142,18 @@ export function evaluateTimeline(elapsedRaw: number): TimelineSnapshot {
   const macroDim = macroIn * macroOut;
 
   // Counters:
-  // sentences: 0 -> ~20,500 by 4.0s, then climbs to 22,186 by 6.8s and locks
+  // sentences: 0 -> ~31,000 by 4.0s, then climbs to 34,143 by 6.8s and locks
   let sentenceCount = 0;
   if (elapsed <= 4.0) {
-    sentenceCount = Math.round(20500 * Math.pow(smoothstep(0.0, 4.0, elapsed), 0.78));
+    sentenceCount = Math.round(31000 * Math.pow(smoothstep(0.0, 4.0, elapsed), 0.78));
   } else if (elapsed <= 6.8) {
-    sentenceCount = Math.round(20500 + (22186 - 20500) * smoothstep(4.0, 6.8, elapsed));
+    sentenceCount = Math.round(31000 + (TOTAL_PHRASES - 31000) * smoothstep(4.0, 6.8, elapsed));
   } else {
-    sentenceCount = 22186;
+    sentenceCount = TOTAL_PHRASES;
   }
 
-  // languages: swiftly counts 1 -> 117 by 2.8s
-  const languageCount = elapsed <= 0.05 ? 1 : Math.min(117, Math.round(1 + 116 * smoothstep(0.05, 2.8, elapsed)));
+  // languages: swiftly counts 1 -> 143 by 2.8s
+  const languageCount = elapsed <= 0.05 ? 1 : Math.min(143, Math.round(1 + 142 * smoothstep(0.05, 2.8, elapsed)));
 
   // Poetic quote fade-in during Act 4 (23.5s -> 25.0s)
   const quoteOpacity = smoothstep(23.5, 25.0, elapsed);
