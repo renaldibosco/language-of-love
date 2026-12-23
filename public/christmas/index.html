@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Merry Christmas</title>
+    <meta name="description" content="A snowman builds himself in the snow, Santa flies across the moon, and Merry Christmas falls in 46 languages." />
+    <meta name="theme-color" content="#060b1a" />
+    <link rel="stylesheet" href="fonts/fonts.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="A snowman in the snow on Christmas night"></canvas>
+
+    <div id="start" class="start">
+      <div class="start-inner">
+        <p class="kicker">a christmas card, made of code</p>
+        <h2 class="start-title">The Snowman</h2>
+        <button id="go" class="go" type="button">tap to begin <span aria-hidden="true">❄</span></button>
+        <p class="small">sound on for the music box</p>
+      </div>
+    </div>
+
+    <header id="greeting" class="greeting" aria-live="polite">
+      <h1>Merry Christmas<span id="toName"></span></h1>
+      <p id="fromLine" class="from"></p>
+    </header>
+
+    <div id="card" class="card" role="dialog" aria-label="Greeting" hidden>
+      <p class="lang"></p>
+      <p class="phrase"></p>
+      <p class="say"></p>
+      <p class="means">means <em>Merry Christmas</em></p>
+      <p class="note"></p>
+    </div>
+
+    <p id="hint" class="hint">drag to look around · tap the snowman · tap a falling greeting</p>
+
+    <nav class="bar" aria-label="Controls">
+      <button id="sound" type="button" aria-label="Sound">🔊</button>
+      <button id="lights" type="button" aria-label="Change the tree lights">✨</button>
+      <button id="more" type="button" aria-label="More snow">❄</button>
+      <button id="replay" type="button" aria-label="Build him again">↺</button>
+    </nav>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

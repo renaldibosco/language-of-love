@@ -6,6 +6,9 @@ A realistic 3D rose made entirely of **34,143 "I love you"s** in **143 languages
 
 **[▶ Open the live rose](https://renaldibosco.github.io/language-of-love/)**
 
+> 🎄 **New for Christmas:** [**The Snowman**](https://renaldibosco.github.io/language-of-love/christmas/) — a snowman who builds himself, Santa crossing the moon, and "Merry Christmas" falling in 46 languages. Add `?to=Name&from=You` to the link to send it to someone. Source in [`public/christmas/`](public/christmas/).
+
+
 **Tap any word on the rose** to see:
 
 - the **language** it is written in
