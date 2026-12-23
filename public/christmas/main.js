@@ -126,7 +126,8 @@ if (toName) ui.to.textContent = `, ${toName}`;
 if (fromName) ui.from.textContent = `with love, ${fromName}`;
 document.title = toName ? `Merry Christmas, ${toName}` : 'Merry Christmas';
 
-let soundOn = localStorage.getItem('xmas-sound') !== 'off';
+let soundOn = true;
+try { soundOn = localStorage.getItem('xmas-sound') !== 'off'; } catch (e) { /* storage blocked: sound stays on */ }
 function setSound(on) {
   soundOn = on; music.setOn(on);
   ui.sound.textContent = on ? '🔊' : '🔇';
